@@ -2,11 +2,19 @@ import Fastify, { FastifyInstance } from "fastify";
 import helmet from "@fastify/helmet";
 import cors from "@fastify/cors";
 import swagger from "@fastify/swagger";
-import swaggerUi from '@fastify/swagger-ui';
+import swaggerUi from "@fastify/swagger-ui";
 import { getDbStatus } from "./config/db";
+import { endpointRoutes } from "./routes/endpoint.routes";
+import { ingestRoutes } from "./routes/ingest.routes";
+
+declare module "fastify" {
+  interface FastifyRequest {
+    rawBody?: string;
+  }
+}
 
 export async function buildApp(): Promise<FastifyInstance> {
-  const isDev = process.env.NODE_ENV === "development";
+  const isDev = process.env.NODE_ENV !== "production";
 
   const app = Fastify({
     logger: isDev
@@ -19,6 +27,22 @@ export async function buildApp(): Promise<FastifyInstance> {
       : true,
   });
 
+  // Preserve exact raw JSON string for HMAC-SHA256 signature verification
+  app.addContentTypeParser(
+    "application/json",
+    { parseAs: "string" },
+    (req, body, done) => {
+      const raw = typeof body === "string" ? body : body.toString("utf8");
+      req.rawBody = raw;
+      try {
+        const json = raw.length ? JSON.parse(raw) : {};
+        done(null, json);
+      } catch (err) {
+        done(err as Error, undefined);
+      }
+    },
+  );
+
   // Register routes and plugins here
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cors);
@@ -26,32 +50,35 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(swagger, {
     openapi: {
       info: {
-        title: 'HookRelay API',
+        title: "HookRelay API",
         description:
-          'Reliable webhook ingestion proxy with HMAC-SHA256 signature verification, idempotency deduplication, exponential backoff retries, and dead-letter replay.',
-        version: '1.0.0',
+          "Reliable webhook ingestion proxy with HMAC-SHA256 signature verification, idempotency deduplication, exponential backoff retries, and dead-letter replay.",
+        version: "1.0.0",
       },
     },
   });
 
   await app.register(swaggerUi, {
-    routePrefix: '/docs',
+    routePrefix: "/docs",
   });
 
-  app.get('/', async (_req, reply) => {
-    return reply.redirect('/docs');
+  app.get("/", async (_req, reply) => {
+    return reply.redirect("/docs");
   });
 
-  app.get('/health', async (_req, reply) => {
+  app.get("/health", async (_req, reply) => {
     const dbStatus = getDbStatus();
-    const isHealthy = dbStatus === 'connected';
+    const isHealthy = dbStatus === "connected";
     return reply.status(isHealthy ? 200 : 503).send({
-      status: isHealthy ? 'ok' : 'error',
+      status: isHealthy ? "ok" : "error",
       dbStatus,
       upTime: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
     });
   });
+
+  await app.register(endpointRoutes);
+  await app.register(ingestRoutes);
 
   return app;
 }

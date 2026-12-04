@@ -38,13 +38,13 @@ export async function endpointRoutes(app: FastifyInstance): Promise<void> {
           type: "object",
           required: ["name", "targetUrl"],
           properties: {
-            name: { type: "string", example: "Stripe Billing Hook" },
+            name: { type: "string", examples: ["Stripe Billing Hook"] },
             targetUrl: {
               type: "string",
               format: "uri",
-              example: "http://localhost:4001/test-receiver",
+              examples: ["http://localhost:4001/test-receiver"],
             },
-            maxRetries: { type: "number", minimum: 1, maximum: 5, example: 3 },
+            maxRetries: { type: "number", minimum: 1, maximum: 5, examples: [3] },
           },
         },
       },
@@ -117,11 +117,11 @@ export async function endpointRoutes(app: FastifyInstance): Promise<void> {
         body: {
           type: "object",
           additionalProperties: true,
-          example: {
+          examples: [{
             event: "payment.succeeded",
             amount: 49900,
             currency: "INR",
-          },
+          }],
         },
       },
     },
@@ -133,9 +133,7 @@ export async function endpointRoutes(app: FastifyInstance): Promise<void> {
         return reply.code(404).send({ error: "Endpoint not found" });
       }
 
-      const rawBody =
-        (req as typeof req & { rawBody?: string }).rawBody ??
-        JSON.stringify(req.body ?? {});
+      const rawBody = req.rawBody ?? JSON.stringify(req.body ?? {});
       const timestamp = String(Math.floor(Date.now() / 1000));
       const signature = computeSignature(
         endpoint.signingSecret,
