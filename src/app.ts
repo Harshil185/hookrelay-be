@@ -6,6 +6,7 @@ import swaggerUi from "@fastify/swagger-ui";
 import { getDbStatus } from "./config/db";
 import { endpointRoutes } from "./routes/endpoint.routes";
 import { ingestRoutes } from "./routes/ingest.routes";
+import { eventRoutes } from "./routes/event.routes";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -79,6 +80,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   await app.register(endpointRoutes);
   await app.register(ingestRoutes);
+  await app.register(eventRoutes);
 
   return app;
 }
