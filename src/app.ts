@@ -7,6 +7,8 @@ import { getDbStatus } from "./config/db";
 import { endpointRoutes } from "./routes/endpoint.routes";
 import { ingestRoutes } from "./routes/ingest.routes";
 import { eventRoutes } from "./routes/event.routes";
+import fs from "fs";
+import path from "path";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -59,8 +61,34 @@ export async function buildApp(): Promise<FastifyInstance> {
     },
   });
 
+  const logoPath = path.join(process.cwd(), "public", "logo-icon.png");
+  const logoBuffer = fs.existsSync(logoPath) ? fs.readFileSync(logoPath) : null;
+
   await app.register(swaggerUi, {
     routePrefix: "/docs",
+    ...(logoBuffer
+      ? {
+          logo: {
+            type: "image/png",
+            content: logoBuffer,
+            href: "/docs",
+          },
+          theme: {
+            title: "HookRelay API Docs",
+            favicon: [
+              {
+                filename: "favicon.png",
+                rel: "icon",
+                sizes: "32x32",
+                type: "image/png",
+                content: logoBuffer,
+              },
+            ],
+          },
+        }
+      : {
+          theme: { title: "HookRelay API Docs" },
+        }),
   });
 
   app.get("/", async (_req, reply) => {
