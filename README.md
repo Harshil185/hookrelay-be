@@ -1,9 +1,13 @@
+<p align="center">
+    <img src="./public/banner.png" alt="HookRelay Banner" width="760" />
+</p>
+
 # HookRelay — Webhook Ingestion & Dead-Letter Replay Engine
 
 A reliable webhook proxy built with **Node.js, Fastify, TypeScript, MongoDB Atlas, and Docker** that verifies HMAC-SHA256 signatures, blocks replay attacks, deduplicates retries, delivers with exponential backoff, and supports Dead-Letter Queue (DLQ) inspection and replay.
 
-- **Live Swagger Docs:** `https://<YOUR-RENDER-URL>/docs`
-- **Health Check:** `https://<YOUR-RENDER-URL>/health`
+- **Live Swagger Docs:** `https://hookrelay-be.onrender.com/docs`
+- **Health Check:** `https://hookrelay-be.onrender.com/health`
 
 ## Architecture
 
